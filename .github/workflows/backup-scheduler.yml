@@ -1,0 +1,81 @@
+name: Scheduled Backups
+
+on:
+  schedule:
+    # Daily backups at 2 AM UTC
+    - cron: '0 2 * * *'
+    # Weekly backups at 3 AM UTC on Sundays
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      backup_type:
+        description: 'Backup type'
+        required: true
+        default: 'manual'
+        type: choice
+        options:
+          - daily
+          - weekly
+          - manual
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      
+      - name: Add server to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+      
+      - name: Determine backup type
+        id: backup-type
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "type=${{ inputs.backup_type }}" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
+            echo "type=daily" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.schedule }}" = "0 3 * * 0" ]; then
+            echo "type=weekly" >> $GITHUB_OUTPUT
+          else
+            echo "type=manual" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Run Backup
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+            set -e
+            sudo /opt/odoo/scripts/backup/backup_scheduler.sh ${{ steps.backup-type.outputs.type }}
+          EOF
+      
+      - name: Verify Backups
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+            set -e
+            echo "Verifying backups..."
+            for env in sandbox integration staging live; do
+              LATEST=$(ls -t /opt/odoo/backups/local/$env/*.tar.gz 2>/dev/null | head -n 1)
+              if [ -n "$LATEST" ]; then
+                SIZE=$(du -h "$LATEST" | cut -f1)
+                echo "✓ $env: $LATEST ($SIZE)"
+              else
+                echo "✗ $env: No backup found"
+              fi
+            done
+          EOF
+      
+      - name: Notify on Success
+        if: success()
+        run: echo "✓ Backup completed successfully"
+      
+      - name: Notify on Failure
+        if: failure()
+        run: |
+          echo "✗ Backup failed"
+          # Add notification logic (Slack, email, etc.)
+

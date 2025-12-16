@@ -1,0 +1,51 @@
+[options]
+; Live/Production Environment Configuration
+
+; Database settings
+db_host = localhost
+db_port = 5432
+db_user = odoo
+db_password = False
+db_maxconn = 128
+list_db = False
+db_template = template0
+
+; Server settings
+http_port = 8072
+longpolling_port = 8075
+proxy_mode = True
+
+; Multiprocessing
+workers = 8
+max_cron_threads = 2
+
+; Memory limits
+limit_memory_hard = 2684354560
+limit_memory_soft = 2147483648
+limit_time_cpu = 600
+limit_time_real = 1200
+
+; Paths
+addons_path = /opt/odoo/addons,/opt/odoo/custom-addons
+data_dir = /opt/odoo/data/live
+
+; Logging
+log_level = warn
+log_db = False
+log_handler = :CRITICAL,:ERROR,:WARN
+logfile = /opt/odoo/logs/live/odoo.log
+
+; Security
+admin_passwd = $pbkdf2-sha512$600000$replacewithactualhash
+server_wide_modules = base,web
+
+; Session
+session_cookie_name = session_live
+
+; System
+pidfile = /opt/odoo/data/live/odoo.pid
+
+; Performance
+dbfilter = ^odoo_live$
+unaccent = True
+

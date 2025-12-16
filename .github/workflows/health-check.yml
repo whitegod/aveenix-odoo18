@@ -1,0 +1,51 @@
+name: Environment Health Check
+
+on:
+  schedule:
+    # Every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        environment: [sandbox, integration, staging, live]
+    
+    steps:
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.8.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      
+      - name: Add server to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+      
+      - name: Run Health Check
+        id: health
+        continue-on-error: true
+        run: |
+          ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+            cd /opt/odoo/aveenix-odoo18
+            ./scripts/utils/health_check.sh ${{ matrix.environment }}
+          EOF
+      
+      - name: Report Status
+        if: always()
+        run: |
+          if [ "${{ steps.health.outcome }}" = "success" ]; then
+            echo "✓ ${{ matrix.environment }} is healthy"
+          else
+            echo "✗ ${{ matrix.environment }} has issues"
+          fi
+      
+      - name: Notify on Failure
+        if: failure() && matrix.environment == 'live'
+        run: |
+          echo "CRITICAL: Production health check failed!"
+          # Add notification logic (Slack, email, etc.)
+

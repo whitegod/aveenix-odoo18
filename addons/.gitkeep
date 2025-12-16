@@ -1,0 +1,12 @@
+# This directory contains custom Odoo modules
+# Place your custom modules here
+
+# Example structure:
+# addons/
+#   my_custom_module/
+#     __init__.py
+#     __manifest__.py
+#     models/
+#     views/
+#     security/
+

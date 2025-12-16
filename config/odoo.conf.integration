@@ -1,0 +1,48 @@
+[options]
+; Integration Environment Configuration
+
+; Database settings
+db_host = localhost
+db_port = 5432
+db_user = odoo
+db_password = False
+db_maxconn = 64
+list_db = False
+
+; Server settings
+http_port = 8070
+longpolling_port = 8073
+proxy_mode = False
+
+; Multiprocessing
+workers = 4
+max_cron_threads = 2
+
+; Memory limits
+limit_memory_hard = 2684354560
+limit_memory_soft = 2147483648
+limit_time_cpu = 600
+limit_time_real = 1200
+
+; Paths
+addons_path = /opt/odoo/addons,/opt/odoo/custom-addons
+data_dir = /opt/odoo/data/integration
+
+; Logging
+log_level = info
+log_db = False
+log_handler = :INFO
+logfile = /opt/odoo/logs/integration/odoo.log
+
+; Security
+admin_passwd = $pbkdf2-sha512$600000$replacewithactualhash
+
+; Development options
+dev_mode = reload,qweb
+
+; Session
+session_cookie_name = session_integration
+
+; System
+pidfile = /opt/odoo/data/integration/odoo.pid
+
